@@ -43,6 +43,7 @@ import com.andrejkling.ckg.ui.screens.books.BookDetailScreen
 import com.andrejkling.ckg.ui.screens.books.BookFormScreen
 import com.andrejkling.ckg.ui.screens.books.LibraryScreen
 import com.andrejkling.ckg.ui.screens.books.BooksListScreen
+import com.andrejkling.ckg.ui.screens.music.MusicLibraryScreen
 import com.andrejkling.ckg.ui.screens.music.MusicScreen
 import com.andrejkling.ckg.model.Song
 import com.andrejkling.ckg.model.SongPlayer
@@ -203,6 +204,7 @@ private fun MusicTab(onFullScreenChange: (Boolean) -> Unit) {
     val store = remember { SongStore(context) }
     val player = remember { SongPlayer() }
     val songs = remember { mutableStateListOf<Song>().apply { addAll(store.load()) } }
+    var showingLibrary by remember { mutableStateOf(false) }
 
     // + opens the phone's file picker for audio; each chosen file becomes a song in My Playlist (iOS)
     val picker = androidx.activity.compose.rememberLauncherForActivityResult(
@@ -231,11 +233,23 @@ private fun MusicTab(onFullScreenChange: (Boolean) -> Unit) {
         }
     }
 
+    if (showingLibrary) {
+        MusicLibraryScreen(
+            onClose = { showingLibrary = false },
+            onSaved = { song ->
+                songs.add(song)
+                store.save(songs.toList())
+            },
+            saveAudio = { bytes, ext -> store.saveAudio(bytes, ext) }
+        )
+        return
+    }
+
     MusicScreen(
         songs = songs.toList(),
         player = player,
         onFullPlayerChange = onFullScreenChange,
-        onOpenLibrary = { /* Sri Chinmoy music library: next part */ },
+        onOpenLibrary = { showingLibrary = true },
         onAddFromFiles = { picker.launch(arrayOf("audio/*")) },
         onDelete = { song ->
             if (player.current?.id == song.id) player.stop()
