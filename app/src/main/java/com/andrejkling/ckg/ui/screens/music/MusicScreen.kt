@@ -1,5 +1,12 @@
 package com.andrejkling.ckg.ui.screens.music
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -26,6 +33,9 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material3.Icon
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -123,9 +133,33 @@ fun MusicScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     items(shown, key = { it.id }) { song ->
-                        SongRow(song, playing = player.current?.id == song.id) {
-                            player.queue = shown
-                            player.play(song)
+                        // Swipe a song to the left to delete it, as on iOS (onDelete on the list)
+                        val dismiss = rememberSwipeToDismissBoxState(
+                            confirmValueChange = { value ->
+                                if (value == SwipeToDismissBoxValue.Settled) false
+                                else { onDelete(song); true }
+                            }
+                        )
+                        SwipeToDismissBox(
+                            state = dismiss,
+                            enableDismissFromStartToEnd = false,
+                            backgroundContent = {
+                                // Only while a row is being swiped left; otherwise nothing shows behind it
+                                if (dismiss.dismissDirection == SwipeToDismissBoxValue.EndToStart) {
+                                    Box(
+                                        Modifier.fillMaxSize().clip(RoundedCornerShape(12.dp))
+                                            .background(Color(0xFFB3261E)).padding(end = 20.dp),
+                                        contentAlignment = Alignment.CenterEnd
+                                    ) {
+                                        Text("Delete", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                                    }
+                                }
+                            }
+                        ) {
+                            SongRow(song, playing = player.current?.id == song.id) {
+                                player.queue = shown
+                                player.play(song)
+                            }
                         }
                     }
                 }
@@ -134,18 +168,30 @@ fun MusicScreen(
 
         // Mini player, raised above the floating + menu's space (iOS BottomRow)
         player.current?.let { current ->
-            if (!showFull) {
+            AnimatedVisibility(
+                visible = !showFull,
+                modifier = Modifier.align(Alignment.BottomCenter),
+                enter = fadeIn(tween(800, easing = CubicBezierEasing(0.42f, 0f, 0.58f, 1f))),
+                exit = fadeOut(tween(800, easing = CubicBezierEasing(0.42f, 0f, 0.58f, 1f)))
+            ) {
                 MiniPlayer(
                     song = current,
                     isPlaying = player.isPlaying,
                     onToggle = { player.togglePlayPause() },
                     onOpen = { showFull = true },
-                    modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(start = 12.dp, end = 12.dp, bottom = 130.dp)
+                    modifier = Modifier.navigationBarsPadding().padding(start = 12.dp, end = 12.dp, bottom = 130.dp)
                 )
             }
         }
 
-        if (showFull) {
+        // iOS uses easeInOut over 0.8 s for opening and closing the full player; same here, both ways
+        val ease = CubicBezierEasing(0.42f, 0f, 0.58f, 1f)
+        AnimatedVisibility(
+            visible = showFull && player.current != null,
+            modifier = Modifier.fillMaxSize(),
+            enter = fadeIn(tween(800, easing = ease)) + slideInVertically(tween(800, easing = ease)) { it / 6 },
+            exit = fadeOut(tween(800, easing = ease)) + slideOutVertically(tween(800, easing = ease)) { it / 6 }
+        ) {
             FullPlayer(player = player, onClose = { showFull = false })
         }
         // Tell the app shell when the full player is open, so the + menu hides (iOS hides its tab bar here)
