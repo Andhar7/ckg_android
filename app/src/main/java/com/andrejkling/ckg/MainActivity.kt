@@ -45,6 +45,7 @@ import com.andrejkling.ckg.ui.screens.books.LibraryScreen
 import com.andrejkling.ckg.ui.screens.books.BooksListScreen
 import com.andrejkling.ckg.ui.screens.music.MusicLibraryScreen
 import com.andrejkling.ckg.ui.screens.music.MusicScreen
+import com.andrejkling.ckg.ui.screens.club.ClubScreen
 import com.andrejkling.ckg.model.Song
 import com.andrejkling.ckg.model.SongPlayer
 import com.andrejkling.ckg.model.SongStore
@@ -76,6 +77,7 @@ fun CKGApp() {
     var aphorismCardOpen by remember { mutableStateOf(false) }
     var booksFormOpen by remember { mutableStateOf(false) }
     var musicPlayerOpen by remember { mutableStateOf(false) }
+    var clubRevealed by remember { mutableStateOf(false) }
 
     CKGBackground {
         Box(Modifier.fillMaxSize()) {
@@ -83,10 +85,10 @@ fun CKGApp() {
                 0 -> BooksTab(onFullScreenChange = { booksFormOpen = it })
                 1 -> MusicTab(onFullScreenChange = { musicPlayerOpen = it })
                 2 -> AphorismsTab(onFullScreenChange = { aphorismCardOpen = it })
-                3 -> ComingSoon("Club")       // next steps
+                3 -> ClubScreen(onRevealChange = { clubRevealed = it })
             }
             // Hidden on the Aphorism card and saved list, as the iOS app hides its tab bar there
-            if (!aphorismCardOpen && !booksFormOpen && !musicPlayerOpen) {
+            if (!aphorismCardOpen && !booksFormOpen && !musicPlayerOpen && !clubRevealed) {
                 FloatingTabBar(selected = tab, onSelect = { tab = it })
             }
         }
