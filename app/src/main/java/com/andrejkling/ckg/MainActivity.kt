@@ -110,10 +110,12 @@ private fun BooksTab(onFullScreenChange: (Boolean) -> Unit) {
             initialTitle = book.title,
             initialAuthor = book.author,
             initialText = book.synopsis,
+            initialCoverPath = book.coverPath,
             isUpdating = true,
             onCancel = { editing = null },
-            onSave = { title, author, text ->
-                val updated = book.copy(title = title, author = author, synopsis = text)
+            onSave = { title, author, text, cover ->
+                val path = cover?.let { store.saveCover(it, book.id) } ?: book.coverPath
+                val updated = book.copy(title = title, author = author, synopsis = text, coverPath = path)
                 val index = books.indexOfFirst { it.id == book.id }
                 if (index >= 0) books[index] = updated
                 books.sortBy { it.title }
@@ -158,8 +160,10 @@ private fun BooksTab(onFullScreenChange: (Boolean) -> Unit) {
     if (showingForm) {
         BookFormScreen(
             onCancel = { showingForm = false },
-            onSave = { title, author, text ->
-                books.add(Book(title = title, author = author, synopsis = text))
+            onSave = { title, author, text, cover ->
+                val book = Book(title = title, author = author, synopsis = text)
+                val path = cover?.let { store.saveCover(it, book.id) }
+                books.add(book.copy(coverPath = path))
                 books.sortBy { it.title }
                 store.save(books.toList())
                 showingForm = false

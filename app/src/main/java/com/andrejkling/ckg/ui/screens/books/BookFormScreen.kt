@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -53,13 +55,36 @@ fun BookFormScreen(
     initialTitle: String = "",
     initialAuthor: String = "Sri Chinmoy",
     initialText: String = "",
+    initialCoverPath: String? = null,
     isUpdating: Boolean = false,
     onCancel: () -> Unit,
-    onSave: (title: String, author: String, text: String) -> Unit
+    onSave: (title: String, author: String, text: String, coverBytes: ByteArray?) -> Unit
 ) {
     var title by remember { mutableStateOf(initialTitle) }
     var author by remember { mutableStateOf(initialAuthor) }
     var text by remember { mutableStateOf(initialText) }
+    // The picture picked here (bytes), or the cover the book already has
+    var coverBytes by remember { mutableStateOf<ByteArray?>(null) }
+    var coverPreview by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val picker = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            context.contentResolver.openInputStream(uri)?.use { input ->
+                val bitmap = android.graphics.BitmapFactory.decodeStream(input)
+                if (bitmap != null) {
+                    coverPreview = bitmap
+                    val out = java.io.ByteArrayOutputStream()
+                    bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 80, out)
+                    coverBytes = out.toByteArray()
+                }
+            }
+        }
+    }
+    val existingCover = remember(initialCoverPath) {
+        initialCoverPath?.let { android.graphics.BitmapFactory.decodeFile(it)?.asImageBitmap() }
+    }
     val clipboard = LocalClipboardManager.current
     val titleFocus = remember { FocusRequester() }
     val canSave = title.isNotBlank() && author.isNotBlank()
@@ -103,7 +128,7 @@ fun BookFormScreen(
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 16.sp,
                     modifier = Modifier
-                        .clickable(enabled = canSave) { onSave(title.trim(), author.trim(), text) }
+                        .clickable(enabled = canSave) { onSave(title.trim(), author.trim(), text, coverBytes) }
                         .padding(4.dp)
                 )
             }
@@ -112,7 +137,36 @@ fun BookFormScreen(
                 modifier = Modifier.focusRequester(titleFocus), imeAction = ImeAction.Next)
             FormField(label = "Author", value = author, onValue = { author = it }, imeAction = ImeAction.Next)
 
-            // The text copied from the library
+            // Photos button and the chosen cover, like the iOS PhotosPicker
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .border(1.dp, Color.White, RoundedCornerShape(12.dp))
+                .clickable {
+                    picker.launch(androidx.activity.result.PickVisualMediaRequest(
+                        androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly
+                    ))
+                }
+                .padding(vertical = 12.dp),
+            horizontalArrangement = Arrangement.Center
+        ) {
+            Text("Photos", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+        }
+        val shown = coverPreview?.asImageBitmap() ?: existingCover
+        if (shown != null) {
+            androidx.compose.foundation.Image(
+                bitmap = shown,
+                contentDescription = "Cover",
+                contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(200.dp)
+                    .clip(RoundedCornerShape(12.dp))
+            )
+        }
+
+        // The text copied from the library
             Text("Text", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
             OutlinedTextField(
                 value = text,

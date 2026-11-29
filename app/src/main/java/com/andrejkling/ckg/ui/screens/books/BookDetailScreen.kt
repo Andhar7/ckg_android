@@ -48,6 +48,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.andrejkling.ckg.R
+import androidx.compose.ui.graphics.asImageBitmap
 import com.andrejkling.ckg.model.Book
 import com.andrejkling.ckg.ui.theme.Accent
 import com.andrejkling.ckg.ui.theme.SavedRed
@@ -105,7 +106,7 @@ fun BookDetailScreen(
             verticalAlignment = Alignment.Top
         ) {
             Image(
-                painter = painterResource(R.drawable.harmony),
+                painter = coverPainter(book.coverPath),
                 contentDescription = book.title,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
@@ -210,3 +211,4 @@ private fun RowScope.Pill(label: String, icon: ImageVector, onClick: () -> Unit)
         Text(label, color = Accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
     }
 }
+

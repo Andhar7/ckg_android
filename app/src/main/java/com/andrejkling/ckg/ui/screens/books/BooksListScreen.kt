@@ -63,6 +63,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.andrejkling.ckg.R
+import androidx.compose.ui.graphics.asImageBitmap
 import com.andrejkling.ckg.model.Book
 import com.andrejkling.ckg.ui.theme.Accent
 import com.andrejkling.ckg.ui.theme.Unity
@@ -235,7 +236,7 @@ fun BookCard(book: Book, onOpen: () -> Unit, onEdit: () -> Unit, onDelete: () ->
     ) {
         // Cover on the right
         Image(
-            painter = painterResource(R.drawable.harmony),
+            painter = coverPainter(book.coverPath),
             contentDescription = book.title,
             contentScale = ContentScale.Crop,
             modifier = Modifier
@@ -264,5 +265,17 @@ fun BookCard(book: Book, onOpen: () -> Unit, onEdit: () -> Unit, onDelete: () ->
             DropdownMenuItem(text = { Text("Edit") }, onClick = { menuOpen = false; onEdit() })
             DropdownMenuItem(text = { Text("Delete", color = SavedRed) }, onClick = { menuOpen = false; onDelete() })
         }
+    }
+}
+
+
+// The saved cover picture, or the placeholder when the book has none (like the iOS placeholder image)
+@Composable
+fun coverPainter(path: String?): androidx.compose.ui.graphics.painter.Painter {
+    val bitmap = remember(path) { path?.let { android.graphics.BitmapFactory.decodeFile(it) } }
+    return if (bitmap != null) {
+        androidx.compose.ui.graphics.painter.BitmapPainter(bitmap.asImageBitmap())
+    } else {
+        painterResource(R.drawable.harmony)
     }
 }
