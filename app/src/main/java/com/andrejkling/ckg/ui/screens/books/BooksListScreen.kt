@@ -7,6 +7,13 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
+import kotlin.math.min
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
@@ -97,12 +104,14 @@ fun BooksListScreen(
                 verticalArrangement = Arrangement.spacedBy(27.dp)
             ) {
                 items(books, key = { it.id }) { book ->
-                    BookCard(
-                        book = book,
-                        onOpen = { onOpen(book) },
-                        onEdit = { onEdit(book) },
-                        onDelete = { pendingDelete = book }
-                    )
+                    Box(Modifier.fillMaxWidth().turnAsItScrolls()) {
+                        BookCard(
+                            book = book,
+                            onOpen = { onOpen(book) },
+                            onEdit = { onEdit(book) },
+                            onDelete = { pendingDelete = book }
+                        )
+                    }
                 }
             }
         }
@@ -278,4 +287,24 @@ fun coverPainter(path: String?): androidx.compose.ui.graphics.painter.Painter {
     } else {
         painterResource(R.drawable.harmony)
     }
+}
+
+// iOS BookListView.convertOffsetToRotation + rotation3DEffect: a card tilts back about its bottom
+// edge as it scrolls up under the top, up to 90 degrees, with the same 220 pt card height.
+@Composable
+private fun Modifier.turnAsItScrolls(): Modifier {
+    val density = LocalDensity.current.density
+    var top by remember { mutableFloatStateOf(0f) }
+    val cardHeight = 220f * density
+    return this
+        .onGloballyPositioned { top = it.positionInParent().y }
+        .graphicsLayer {
+            val minY = top - 20f * density
+            val height = cardHeight + 20f * density
+            val progress = if (minY < 0f) minY / height else 0f
+            val constrained = min(-progress, 1f)
+            rotationX = constrained * 90f
+            transformOrigin = TransformOrigin(0.5f, 1f)
+            cameraDistance = 12f * density
+        }
 }
