@@ -72,6 +72,7 @@ import androidx.compose.ui.unit.sp
 import com.andrejkling.ckg.R
 import androidx.compose.ui.graphics.asImageBitmap
 import com.andrejkling.ckg.model.Book
+import com.andrejkling.ckg.ui.components.TipCard
 import com.andrejkling.ckg.ui.theme.Accent
 import com.andrejkling.ckg.ui.theme.Unity
 import com.andrejkling.ckg.ui.theme.SavedRed
@@ -87,7 +88,9 @@ fun BooksListScreen(
     onAdd: () -> Unit,
     onOpen: (Book) -> Unit,
     onEdit: (Book) -> Unit,
-    onDelete: (Book) -> Unit
+    onDelete: (Book) -> Unit,
+    showTip: Boolean = false,
+    onDismissTip: () -> Unit = {}
 ) {
     var pendingDelete by remember { mutableStateOf<Book?>(null) }
 
@@ -114,6 +117,18 @@ fun BooksListScreen(
                     }
                 }
             }
+        }
+    }
+
+    // iOS HomeTips: shown until the user closes it, under the Add a book button
+    if (showTip) {
+        Box(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+            TipCard(
+                title = "Add your first book",
+                message = "Tap Add a book to open the Sri Chinmoy library. Copy the text you like, then tap Create book, give it a title such as Patience, and paste your text. Tap a book to read it; long-press to edit or delete.",
+                onDismiss = onDismissTip,
+                modifier = Modifier.align(Alignment.TopCenter).padding(top = 110.dp, start = 24.dp, end = 24.dp)
+            )
         }
     }
 

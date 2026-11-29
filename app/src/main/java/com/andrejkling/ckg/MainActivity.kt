@@ -100,6 +100,8 @@ private fun BooksTab(onFullScreenChange: (Boolean) -> Unit) {
     val books = remember { mutableStateListOf<Book>().apply { addAll(store.load().sortedBy { it.title }) } }
     var showingLibrary by remember { mutableStateOf(false) }
     var showingForm by remember { mutableStateOf(false) }
+    val prefs = remember { context.getSharedPreferences("ckg_tips", android.content.Context.MODE_PRIVATE) }
+    var tipDismissed by remember { mutableStateOf(prefs.getBoolean("books_tip_dismissed", false)) }
     var openBook by remember { mutableStateOf<Book?>(null) }
     var editing by remember { mutableStateOf<Book?>(null) }
 
@@ -174,6 +176,11 @@ private fun BooksTab(onFullScreenChange: (Boolean) -> Unit) {
 
     BooksListScreen(
         books = books.toList(),
+        showTip = !tipDismissed,
+        onDismissTip = {
+            tipDismissed = true
+            prefs.edit().putBoolean("books_tip_dismissed", true).apply()
+        },
         onAdd = { showingLibrary = true },
         onOpen = { openBook = it },
         onEdit = {},         // edit comes with the form
