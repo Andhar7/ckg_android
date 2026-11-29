@@ -183,7 +183,7 @@ private fun BooksTab(onFullScreenChange: (Boolean) -> Unit) {
         },
         onAdd = { showingLibrary = true },
         onOpen = { openBook = it },
-        onEdit = {},         // edit comes with the form
+        onEdit = { editing = it },   // opens the same form, filled with the book
         onDelete = { book ->
             books.remove(book)
             store.save(books.toList())
