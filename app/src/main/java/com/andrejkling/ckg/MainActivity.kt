@@ -43,6 +43,11 @@ import com.andrejkling.ckg.ui.screens.books.BookDetailScreen
 import com.andrejkling.ckg.ui.screens.books.BookFormScreen
 import com.andrejkling.ckg.ui.screens.books.LibraryScreen
 import com.andrejkling.ckg.ui.screens.books.BooksListScreen
+import com.andrejkling.ckg.ui.screens.music.MusicScreen
+import com.andrejkling.ckg.model.Song
+import com.andrejkling.ckg.model.SongPlayer
+import com.andrejkling.ckg.model.SongStore
+import com.andrejkling.ckg.model.readMetadata
 import com.andrejkling.ckg.ui.theme.Accent
 import com.andrejkling.ckg.ui.theme.CKGTheme
 import java.time.LocalDate
@@ -69,17 +74,18 @@ fun CKGApp() {
     var tab by remember { mutableIntStateOf(0) }
     var aphorismCardOpen by remember { mutableStateOf(false) }
     var booksFormOpen by remember { mutableStateOf(false) }
+    var musicPlayerOpen by remember { mutableStateOf(false) }
 
     CKGBackground {
         Box(Modifier.fillMaxSize()) {
             when (tab) {
                 0 -> BooksTab(onFullScreenChange = { booksFormOpen = it })
-                1 -> ComingSoon("Music")      // next steps
+                1 -> MusicTab(onFullScreenChange = { musicPlayerOpen = it })
                 2 -> AphorismsTab(onFullScreenChange = { aphorismCardOpen = it })
                 3 -> ComingSoon("Club")       // next steps
             }
             // Hidden on the Aphorism card and saved list, as the iOS app hides its tab bar there
-            if (!aphorismCardOpen && !booksFormOpen) {
+            if (!aphorismCardOpen && !booksFormOpen && !musicPlayerOpen) {
                 FloatingTabBar(selected = tab, onSelect = { tab = it })
             }
         }
@@ -187,6 +193,55 @@ private fun BooksTab(onFullScreenChange: (Boolean) -> Unit) {
         onDelete = { book ->
             books.remove(book)
             store.save(books.toList())
+        }
+    )
+}
+
+@Composable
+private fun MusicTab(onFullScreenChange: (Boolean) -> Unit) {
+    val context = LocalContext.current
+    val store = remember { SongStore(context) }
+    val player = remember { SongPlayer() }
+    val songs = remember { mutableStateListOf<Song>().apply { addAll(store.load()) } }
+
+    // + opens the phone's file picker for audio; each chosen file becomes a song in My Playlist (iOS)
+    val picker = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+            if (bytes != null) {
+                val name = context.contentResolver.query(uri, null, null, null, null)?.use { c ->
+                    val col = c.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
+                    if (c.moveToFirst() && col >= 0) c.getString(col) else null
+                } ?: "Song"
+                val extension = name.substringAfterLast('.', "mp3")
+                val path = store.saveAudio(bytes, extension)
+                val info = readMetadata(path)
+                val song = Song(
+                    name = info.title ?: name.substringBeforeLast('.'),
+                    artist = info.artist,
+                    album = "My Playlist",
+                    file = path,
+                    durationMs = info.durationMs
+                )
+                songs.add(song)
+                store.save(songs.toList())
+            }
+        }
+    }
+
+    MusicScreen(
+        songs = songs.toList(),
+        player = player,
+        onFullPlayerChange = onFullScreenChange,
+        onOpenLibrary = { /* Sri Chinmoy music library: next part */ },
+        onAddFromFiles = { picker.launch(arrayOf("audio/*")) },
+        onDelete = { song ->
+            if (player.current?.id == song.id) player.stop()
+            store.delete(song)
+            songs.remove(song)
+            store.save(songs.toList())
         }
     )
 }
