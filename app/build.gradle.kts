@@ -10,7 +10,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.andrejkling.ckg"
+        applicationId = "com.andhar7.ckgmyaspiration"
         minSdk = 26
         targetSdk = 37
         versionCode = 8
