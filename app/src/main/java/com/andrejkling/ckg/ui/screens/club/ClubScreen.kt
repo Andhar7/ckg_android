@@ -1,6 +1,8 @@
 package com.andrejkling.ckg.ui.screens.club
 
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -12,6 +14,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -51,6 +54,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.andrejkling.ckg.model.ClubCard
@@ -164,7 +168,11 @@ fun ClubScreen(onRevealChange: (Boolean) -> Unit) {
         val detail = chosen
         AnimatedVisibility(
             visible = showDetail && detail != null,
-            modifier = Modifier.fillMaxSize(),
+            // Swallow taps here, so the revealed cards underneath cannot be tapped through the detail view
+            modifier = Modifier.fillMaxSize().clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null
+            ) {},
             enter = fadeIn(tween(300)),
             exit = fadeOut(tween(300))
         ) {
@@ -294,6 +302,7 @@ private fun ClubFront(card: ClubCard, width: androidx.compose.ui.unit.Dp, height
 
 @Composable
 private fun ClubPractice(card: ClubCard, width: androidx.compose.ui.unit.Dp, height: androidx.compose.ui.unit.Dp) {
+    val context = LocalContext.current
     Column(
         Modifier
             .size(width, height)
@@ -323,6 +332,19 @@ private fun ClubPractice(card: ClubCard, width: androidx.compose.ui.unit.Dp, hei
             textAlign = TextAlign.End,
             modifier = Modifier.fillMaxWidth()
         )
+        // Source links, as on the Self-Transcendence exercise: each opens its page in the browser
+        card.sourceUrls.forEachIndexed { index, url ->
+            Text(
+                text = if (card.sourceUrls.size == 1) "Source link" else "Source link ${index + 1}",
+                color = ClubCyan,
+                fontFamily = Serif,
+                fontSize = 14.sp,
+                textDecoration = TextDecoration.Underline,
+                modifier = Modifier.clickable {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                }
+            )
+        }
     }
 }
 
