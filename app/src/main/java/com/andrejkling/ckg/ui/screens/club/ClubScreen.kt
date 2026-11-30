@@ -28,7 +28,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -87,7 +90,7 @@ fun ClubScreen(onRevealChange: (Boolean) -> Unit) {
 
     Box(Modifier.fillMaxSize()) {
 
-        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
 
             // Reveal or shuffle again
             Text(
@@ -218,7 +221,7 @@ private fun ClubDetail(card: ClubCard, onBack: () -> Unit) {
     BackHandler(onBack = onBack)
 
     CKGBackground {
-        BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+        BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             val screenWidth = maxWidth
             val screenHeight = maxHeight
             // Back, at the top in the centre, with no arrow

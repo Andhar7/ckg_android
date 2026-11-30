@@ -36,6 +36,14 @@ android {
     }
 
     assetPacks += listOf(":sheets")
+
+    // Debug builds also carry the exercise sheets, so a plain Run from Android Studio shows them.
+    // Release builds get the sheets from the on-demand pack only.
+    sourceSets {
+        getByName("debug") {
+            assets.srcDirs("../sheets/src/main/assets")
+        }
+    }
 }
 
 dependencies {

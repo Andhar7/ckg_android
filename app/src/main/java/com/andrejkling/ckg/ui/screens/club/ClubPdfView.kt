@@ -3,11 +3,19 @@ package com.andrejkling.ckg.ui.screens.club
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.pdf.PdfRenderer
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
 import android.os.ParcelFileDescriptor
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -52,10 +60,10 @@ fun ClubPdfView(number: Int, onClose: () -> Unit) {
     var status by remember { mutableStateOf("Preparing the exercise sheet…") }
 
     // null = still loading; empty = no sheet for this exercise
-    val pages by produceState<List<Bitmap>?>(initialValue = null, number) {
-        val folder = SheetPack.folder(context) { status = it }
-        value = if (folder == null) emptyList()
-        else withContext(Dispatchers.IO) { renderSheet(context, File(folder, "exer_$number.pdf")) }
+    val pages by produceState<List<SheetPage>?>(initialValue = null, number) {
+        val file = SheetPack.pdfFile(context, number) { status = it }
+        value = if (file == null) emptyList()
+        else withContext(Dispatchers.IO) { renderSheet(context, file) }
     }
 
     CKGBackground {
@@ -103,33 +111,71 @@ fun ClubPdfView(number: Int, onClose: () -> Unit) {
                     modifier = Modifier.padding(20.dp)
                 )
                 else -> LazyColumn(Modifier.fillMaxSize()) {
-                    items(loaded) { page ->
-                        Image(
-                            bitmap = page.asImageBitmap(),
-                            contentDescription = null,
-                            contentScale = ContentScale.FillWidth,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
+                    items(loaded) { page -> SheetPageView(page) }
                 }
             }
         }
     }
 }
 
-// Renders each page of the sheet to a bitmap, one screen-width wide
-private fun renderSheet(context: Context, file: File): List<Bitmap> {
+// One page of a sheet: the picture, and the links that are on it (positions as fractions of the page)
+data class SheetPage(val bitmap: Bitmap, val heightRatio: Float, val links: List<SheetLink>)
+data class SheetLink(val left: Float, val top: Float, val right: Float, val bottom: Float, val uri: String)
+
+@Composable
+private fun SheetPageView(page: SheetPage) {
+    val context = LocalContext.current
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val pageWidth = maxWidth
+        val pageHeight = pageWidth * page.heightRatio
+        Box(Modifier.fillMaxWidth().height(pageHeight)) {
+            Image(
+                bitmap = page.bitmap.asImageBitmap(),
+                contentDescription = null,
+                contentScale = ContentScale.FillBounds,
+                modifier = Modifier.fillMaxSize()
+            )
+            // Links in the sheet (for example "Sri Chinmoy, Flame-Waves, part 12") open in the browser
+            page.links.forEach { link ->
+                Box(
+                    Modifier
+                        .offset(x = pageWidth * link.left, y = pageHeight * link.top)
+                        .size(width = pageWidth * (link.right - link.left), height = pageHeight * (link.bottom - link.top))
+                        .clickable {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link.uri)))
+                        }
+                )
+            }
+        }
+    }
+}
+
+// Renders each page of the sheet to a bitmap, one screen-width wide, and reads its links
+private fun renderSheet(context: Context, file: File): List<SheetPage> {
     if (!file.exists()) return emptyList()
     val width = context.resources.displayMetrics.widthPixels
     val descriptor = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
     return PdfRenderer(descriptor).use { renderer ->
         (0 until renderer.pageCount).map { index ->
             renderer.openPage(index).use { page ->
-                val height = (width * page.height / page.width.toFloat()).toInt()
+                val pageWidth = page.width.toFloat()
+                val pageHeight = page.height.toFloat()
+                val height = (width * pageHeight / pageWidth).toInt()
                 val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
                 bitmap.eraseColor(android.graphics.Color.WHITE)
                 page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                bitmap
+                // Link positions need Android 15 (API 35) or newer
+                val links = if (Build.VERSION.SDK_INT >= 35) {
+                    page.linkContents.flatMap { link ->
+                        val uri = link.uri?.toString() ?: return@flatMap emptyList()
+                        link.bounds.map { r ->
+                            SheetLink(r.left / pageWidth, r.top / pageHeight, r.right / pageWidth, r.bottom / pageHeight, uri)
+                        }
+                    }
+                } else {
+                    emptyList()
+                }
+                SheetPage(bitmap, pageHeight / pageWidth, links)
             }
         }
     }
