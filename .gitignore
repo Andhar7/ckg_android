@@ -16,3 +16,7 @@ local.properties
 
 # IDE settings are per machine
 .idea/
+
+# Exercise sheets (about 354 MB): kept out of git; copy them into sheets/src/main/assets/
+sheets/src/main/assets/*.pdf
+sheets/build/

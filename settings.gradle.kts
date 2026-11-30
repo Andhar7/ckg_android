@@ -24,3 +24,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "CKG"
 include(":app")
+
+include(":sheets")

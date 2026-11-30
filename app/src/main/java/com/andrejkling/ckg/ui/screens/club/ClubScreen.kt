@@ -214,6 +214,7 @@ private fun RevealCard(card: ClubCard, onTap: () -> Unit) {
 @Composable
 private fun ClubDetail(card: ClubCard, onBack: () -> Unit) {
     var showPractice by remember(card.imageRes) { mutableStateOf(false) }
+    var pdfNumber by remember(card.imageRes) { mutableStateOf<Int?>(null) }
     BackHandler(onBack = onBack)
 
     CKGBackground {
@@ -239,7 +240,12 @@ private fun ClubDetail(card: ClubCard, onBack: () -> Unit) {
 
                 Crossfade(targetState = showPractice, label = "club-flip") { practice ->
                     if (!practice) {
-                        ClubFront(card, width = screenWidth - 60.dp, height = screenHeight / 2.5f)
+                        ClubFront(
+                            card,
+                            width = screenWidth - 60.dp,
+                            height = screenHeight / 2.5f,
+                            onPictureTap = { pdfNumber = card.imageRes.removePrefix("exer_").toIntOrNull() }
+                        )
                     } else {
                         ClubPractice(card, width = screenWidth - 40.dp, height = screenHeight / 2)
                     }
@@ -259,10 +265,17 @@ private fun ClubDetail(card: ClubCard, onBack: () -> Unit) {
             }
         }
     }
+    // The original exercise sheet, on top of the card
+    pdfNumber?.let { number -> ClubPdfView(number = number, onClose = { pdfNumber = null }) }
 }
 
 @Composable
-private fun ClubFront(card: ClubCard, width: androidx.compose.ui.unit.Dp, height: androidx.compose.ui.unit.Dp) {
+private fun ClubFront(
+    card: ClubCard,
+    width: androidx.compose.ui.unit.Dp,
+    height: androidx.compose.ui.unit.Dp,
+    onPictureTap: () -> Unit
+) {
     val shape = RoundedCornerShape(24.dp)
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Box(
@@ -276,7 +289,7 @@ private fun ClubFront(card: ClubCard, width: androidx.compose.ui.unit.Dp, height
                 painter = painterResource(clubPicture(card.imageRes)),
                 contentDescription = card.title,
                 contentScale = ContentScale.Fit,
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier.fillMaxSize().clickable(onClick = onPictureTap)
             )
         }
         Text(

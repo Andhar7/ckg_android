@@ -34,9 +34,12 @@ android {
     buildFeatures {
         compose = true
     }
+
+    assetPacks += listOf(":sheets")
 }
 
 dependencies {
+    implementation("com.google.android.play:asset-delivery:2.2.2")
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)
