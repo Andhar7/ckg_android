@@ -1,3 +1,8 @@
+// Release signing: read from local.properties (never committed). Keys: KEYSTORE_PATH, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD
+val localProps = rootProject.file("local.properties").takeIf { it.exists() }?.readLines() ?: emptyList()
+fun localProp(key: String) = localProps.firstOrNull { it.startsWith("$key=") }?.substringAfter("=")
+val releaseKeystore = localProp("KEYSTORE_PATH")
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -19,8 +24,20 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = file(releaseKeystore)
+                storePassword = localProp("KEYSTORE_PASSWORD")
+                keyAlias = localProp("KEY_ALIAS")
+                keyPassword = localProp("KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            if (releaseKeystore != null) signingConfig = signingConfigs.getByName("release")
             optimization {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
