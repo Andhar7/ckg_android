@@ -1,5 +1,10 @@
 package com.andrejkling.ckg.ui.screens.books
 
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -97,8 +102,8 @@ fun BooksListScreen(
     if (books.isEmpty()) {
         EmptyBooks(onAdd)
     } else {
-        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
-            Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.Center) {
+        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)).navigationBarsPadding()) {
+            Row(Modifier.fillMaxWidth().padding(top = 40.dp), horizontalArrangement = Arrangement.Center) {
                 AddBookButton(onAdd)
             }
             LazyColumn(
@@ -122,7 +127,7 @@ fun BooksListScreen(
 
     // iOS HomeTips: shown until the user closes it, under the Add a book button
     if (showTip) {
-        Box(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+        Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)).navigationBarsPadding()) {
             TipCard(
                 title = "Add your first book",
                 message = "Tap Add a book to open the Sri Chinmoy library. Copy the text you like, then tap Create book, give it a title such as Patience, and paste your text. Tap a book to read it; long-press to edit or delete.",
@@ -206,7 +211,7 @@ private fun EmptyBooks(onAdd: () -> Unit) {
             modifier = Modifier
                 .fillMaxSize()
                 .navigationBarsPadding()
-                .padding(top = 44.dp, bottom = 110.dp),
+                .padding(top = 68.dp, bottom = 110.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             AddBookButton(onAdd)

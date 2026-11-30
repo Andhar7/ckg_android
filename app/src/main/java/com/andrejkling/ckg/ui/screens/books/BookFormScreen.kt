@@ -1,5 +1,10 @@
 package com.andrejkling.ckg.ui.screens.books
 
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -100,7 +105,7 @@ fun BookFormScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(Unity)
-            .statusBarsPadding()
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
             .navigationBarsPadding()
             .imePadding()
     ) {

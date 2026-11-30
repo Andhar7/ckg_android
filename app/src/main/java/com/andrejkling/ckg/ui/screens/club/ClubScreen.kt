@@ -1,5 +1,7 @@
 package com.andrejkling.ckg.ui.screens.club
 
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
 import android.content.Context
 import android.content.Intent
 import android.net.Uri

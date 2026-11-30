@@ -1,5 +1,10 @@
 package com.andrejkling.ckg.ui.screens.music
 
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import android.annotation.SuppressLint
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
@@ -97,7 +102,7 @@ fun MusicLibraryScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(Color(0xFF110A40))
-            .statusBarsPadding()
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
             .navigationBarsPadding()
     ) {
         // Back (only when a page can go back), title in the centre, Close on the right

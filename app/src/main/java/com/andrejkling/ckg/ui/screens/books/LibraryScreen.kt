@@ -1,5 +1,10 @@
 package com.andrejkling.ckg.ui.screens.books
 
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import android.annotation.SuppressLint
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -55,7 +60,7 @@ fun LibraryScreen(onClose: () -> Unit, onCreate: () -> Unit) {
         modifier = Modifier
             .fillMaxSize()
             .background(Unity)
-            .statusBarsPadding()
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
             .navigationBarsPadding()
     ) {
         Row(
